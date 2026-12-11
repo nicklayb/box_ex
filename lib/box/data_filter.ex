@@ -94,7 +94,7 @@ defmodule Box.DataFilter do
   def cast(%filter_module{__data_filter__: true} = filter, key, raw_value) do
     case filter_module.cast(filter, key, raw_value) do
       %^filter_module{} = new_filter -> new_filter
-      value -> %{filter | key => value}
+      value -> Map.put(filter, key, value)
     end
   end
 
