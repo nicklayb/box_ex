@@ -233,6 +233,7 @@ defmodule Box.Color do
     end
   end
 
+  @doc "Tries to parse a color string (fails otherwise)"
   @spec parse!(String.t()) :: t()
   def parse!("rgb" <> _ = string) do
     %Color{} =
@@ -259,7 +260,7 @@ defmodule Box.Color do
       Enum.map([hue, saturation, lightness], &String.to_integer/1)
 
     alpha = parse_alpha!(maybe_alpha)
-    color = hsl!({hue_int, saturation_int, lightness_int}, alpha)
+    %Color{} = color = hsl!({hue_int, saturation_int, lightness_int}, alpha)
     %Color{color | source: :hsl}
   end
 

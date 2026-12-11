@@ -1,10 +1,31 @@
 defmodule Box.BinaryFlags do
+  @moduledoc """
+  Stores flags under binary list.
+
+  ## Example
+
+  Suppose you have the following flags:
+
+  - is admin
+  - can log in
+  - likes purple
+
+  To persist that in a data structure, you will need _complex_ data structure such
+  as lists or maps. Using binary flags, it can be stored under one integer.
+
+  We'll map the flags above as various bits in the sequence, leftmost bit being "is admin"
+  and rightmost being "likes purple" (as we'll wanna pad from left for new flags);
+
+  - If the database has `2` as value, this becomes `010` in binary which means that only `can log in` is true.
+  - The value 0 would mean all is false and 7 would mean all is true.
+  """
   import Bitwise
 
   @type flag :: atom()
   @type flags :: [flag()]
   @type raw :: non_neg_integer()
 
+  @doc "Casts a series of flags to an integer value"
   @spec to_integer(flags(), flags()) :: raw()
   def to_integer(available_flags, flags) when is_list(flags) do
     available_flags
@@ -20,6 +41,7 @@ defmodule Box.BinaryFlags do
     end)
   end
 
+  @doc "Casts an integer to a series of flags"
   @spec to_flags(flags(), flags() | raw()) :: flags()
   def to_flags(available_flags, list) when is_list(list) do
     Enum.reject(list, &(&1 not in available_flags))
