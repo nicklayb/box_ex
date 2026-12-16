@@ -45,7 +45,7 @@ if Code.ensure_loaded?(Ecto.Multi) do
     end
     ```
     """
-    require Logger
+    alias Box.UseCase.Context
 
     @type params :: any()
 
@@ -98,45 +98,56 @@ if Code.ensure_loaded?(Ecto.Multi) do
             | {:after_run?, boolean()}
     @spec execute(module(), params(), [input_option()]) ::
             {:ok, any()} | :ignore | {:error, any()}
+
     def execute(module, params, input_options) do
-      {transaction_options, options_without_transaction} =
-        Keyword.pop(input_options, :transaction, [])
+      context = Context.init(module, params, input_options)
 
-      {run, options} = Keyword.pop!(options_without_transaction, :run)
-
-      Logger.info("[#{inspect(module)}] [execute] [#{inspect(options)}] #{inspect(params)}")
-      start_time = Box.Timer.now()
-
-      with {:ok, new_params} <- module.validate(params, options),
-           {:ok, %Ecto.Multi{} = multi} <- build_multi(module, new_params, options),
-           {:ok, result} <- run.(multi, transaction_options) do
-        end_time = Box.Timer.now()
-
-        Logger.info(
-          "[#{inspect(module)}] [success] [#{inspect(options)}] [#{Box.Integer.to_duration_string(start_time, end_time)}] #{inspect(params)}"
-        )
-
-        options = Keyword.put(options, :params, params)
-
-        if Keyword.get(options, :after_run?, true) do
-          module.after_run(result, options)
-        end
-
-        {:ok, module.return(result, options)}
-      else
-        :ignore ->
-          Logger.info("[#{inspect(module)}] [ignore] #{inspect(options)} [#{inspect(params)}]")
-
-          :ignore
-
-        error ->
-          Logger.error(
-            "[#{inspect(module)}] [error] #{inspect(options)} [#{inspect(params)}] #{inspect(error)}"
-          )
-
-          error
+      with {:ok, valid_context} <- Context.validate(context),
+           {:ok, built_context} <- Context.build_multi(valid_context),
+           {:ok, ran_context} <- Context.run(built_context) do
+        Context.post_run(ran_context)
       end
     end
+
+    # def _execute(module, params, input_options) do
+    #   {transaction_options, options_without_transaction} =
+    #     Keyword.pop(input_options, :transaction, [])
+    #
+    #   {run, options} = Keyword.pop!(options_without_transaction, :run)
+    #
+    #   # Logger.info("[#{inspect(module)}] [execute] [#{inspect(options)}] #{inspect(params)}")
+    #   start_time = Box.Timer.now()
+    #
+    #   with {:ok, new_params} <- module.validate(params, options),
+    #        {:ok, %Ecto.Multi{} = multi} <- build_multi(module, new_params, options),
+    #        {:ok, result} <- run.(multi, transaction_options) do
+    #     end_time = Box.Timer.now()
+    #
+    #     # Logger.info(
+    #     #   "[#{inspect(module)}] [success] [#{inspect(options)}] [#{Box.Integer.to_duration_string(start_time, end_time)}] #{inspect(params)}"
+    #     # )
+    #
+    #     options = Keyword.put(options, :params, params)
+    #
+    #     if Keyword.get(options, :after_run?, true) do
+    #       module.after_run(result, options)
+    #     end
+    #
+    #     {:ok, module.return(result, options)}
+    #   else
+    #     :ignore ->
+    #       # Logger.info("[#{inspect(module)}] [ignore] #{inspect(options)} [#{inspect(params)}]")
+    #
+    #       :ignore
+    #
+    #     error ->
+    #       # Logger.error(
+    #       #   "[#{inspect(module)}] [error] #{inspect(options)} [#{inspect(params)}] #{inspect(error)}"
+    #       # )
+    #
+    #       error
+    #   end
+    # end
 
     def execute!(module, params, options) do
       case execute(module, params, options) do
@@ -151,17 +162,6 @@ if Code.ensure_loaded?(Ecto.Multi) do
 
         {:error, _, _} = error ->
           raise "Usecase #{module} execution failed with #{inspect(error)}"
-      end
-    end
-
-    defp build_multi(module, params, options) do
-      case module.run(Ecto.Multi.new(), params, options) do
-        %Ecto.Multi{} = multi ->
-          Logger.debug("[#{inspect(module)}] [mulit] #{inspect(multi)}")
-          {:ok, multi}
-
-        other ->
-          raise "Expected UseCase #{inspect(module)} to return Ecto.Multi.t(), got: #{inspect(other)}"
       end
     end
   end
