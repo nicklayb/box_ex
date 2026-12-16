@@ -39,10 +39,7 @@ if Code.ensure_loaded?(Ecto.Multi) do
       }
     end
 
-    def validate(
-          %Context{use_case: use_case, use_case_options: use_case_options, params: params} =
-            context
-        ) do
+    def validate(%Context{} = context) do
       with {:continue, %Context{} = new_context} <- invoke_middlewares(context, :before_validate),
            {:ok, %Context{} = validated_context} <- run_validation(new_context),
            {:continue, %Context{} = final_context} <-
@@ -80,7 +77,7 @@ if Code.ensure_loaded?(Ecto.Multi) do
       end
     end
 
-    def run(%Context{run_function: run_function, multi: multi} = context) do
+    def run(%Context{} = context) do
       with {:continue, %Context{} = new_context} <-
              invoke_middlewares(context, :before_transaction),
            {:ok, %Context{} = ran_context} <- run_use_case(new_context) do
@@ -119,7 +116,7 @@ if Code.ensure_loaded?(Ecto.Multi) do
     end
 
     defp invoke_middlewares(
-           %Context{params: params} = context,
+           %Context{} = context,
            [%Middleware{} = middleware | middlewares],
            step
          ) do

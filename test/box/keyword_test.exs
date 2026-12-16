@@ -13,7 +13,7 @@ defmodule Box.KeywordTest do
       assert {%{a: 1, b: 20}, [c: 3]} =
                Box.Keyword.pop_all([a: 1, c: 3], optional: [b: 20], required: [:a])
 
-      assert_raise(fn -> Box.Keyword.pop_all([a: 1], required: [:b]) end)
+      assert_raise(KeyError, fn -> Box.Keyword.pop_all([a: 1], required: [:b]) end)
     end
   end
 end
