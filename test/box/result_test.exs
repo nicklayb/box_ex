@@ -1,5 +1,6 @@
 defmodule Box.ResultTest do
   use Box.BaseCase
+  doctest Box.Result
 
   import ExUnit.CaptureLog
 

@@ -9,14 +9,17 @@ if Code.ensure_loaded?(Ecto.Type) do
 
     alias Box.Fraction
 
+    @impl Ecto.Type
     @spec type() :: :fraction
     def type, do: :fraction
 
+    @impl Ecto.Type
     @spec load({integer(), integer()}) :: {:ok, Fraction.t()}
     def load({numerator, denominator}) when is_integer(numerator) and is_integer(denominator) do
       {:ok, Fraction.new({numerator, denominator})}
     end
 
+    @impl Ecto.Type
     @spec dump(any()) :: :error | {:ok, {integer(), String.t()}}
     def dump(%Fraction{} = fraction) do
       {:ok, Fraction.to_tuple(fraction)}
@@ -24,6 +27,7 @@ if Code.ensure_loaded?(Ecto.Type) do
 
     def dump(_), do: :error
 
+    @impl Ecto.Type
     @spec cast(Fraction.t() | {integer(), integer()} | {String.t(), String.t()}) ::
             :error | {:ok, Fraction.t()}
     def cast(%Fraction{} = fraction) do

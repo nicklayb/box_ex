@@ -1,5 +1,7 @@
 if Code.ensure_loaded?(ExUnit) do
   defmodule Box.Test.MockConfig do
+    @doc "Merges the given options into the application config, restored on test exit"
+    @spec mock_config(atom(), Keyword.t()) :: :ok
     def mock_config(root_key, opts) do
       root_key
       |> get_current_config()
@@ -8,6 +10,8 @@ if Code.ensure_loaded?(ExUnit) do
       |> put_config()
     end
 
+    @doc "Merges the given options under a key of the application config, restored on test exit"
+    @spec mock_config(atom(), atom(), Keyword.t()) :: :ok
     def mock_config(root_key, key, opts) do
       root_key
       |> get_current_config()
@@ -21,7 +25,7 @@ if Code.ensure_loaded?(ExUnit) do
     end
 
     defp reset_on_test_exit([{root_key, _}] = config) do
-      ExUnit.Callbacks.on_exit({__MODULE__, root_key}, fn ->
+      ExUnit.Callbacks.on_exit({Box.Test.MockConfig, root_key}, fn ->
         Application.put_all_env(config)
       end)
 

@@ -1,5 +1,6 @@
 defmodule Box.Ecto.ChangesetTest do
   use Box.BaseCase
+  doctest Box.Ecto.Changeset
 
   alias Box.Ecto.Changeset, as: BoxChangeset
 
@@ -82,6 +83,38 @@ defmodule Box.Ecto.ChangesetTest do
                %TestUser{title: "Title"}
                |> TestUser.changeset(%{})
                |> Box.Ecto.Changeset.change_empty(:title, "New Title")
+    end
+  end
+
+  describe "put_default_change/3" do
+    test "keeps the existing value with a plain default" do
+      changeset = TestUser.changeset(%TestUser{title: "Krusty Burger"}, %{})
+
+      result = BoxChangeset.put_default_change(changeset, :title, "Moe's Tavern")
+
+      assert result.changes == %{}
+      assert Ecto.Changeset.get_field(result, :title) == "Krusty Burger"
+    end
+
+    test "keeps the existing value with a function default" do
+      changeset = TestUser.changeset(%{title: "Kwik-E-Mart"})
+
+      assert %Ecto.Changeset{changes: %{title: "Kwik-E-Mart"}} =
+               BoxChangeset.put_default_change(changeset, :title, fn -> "Moe's Tavern" end)
+    end
+
+    test "puts the plain default when the field is nil" do
+      changeset = TestUser.changeset(%{})
+
+      assert %Ecto.Changeset{changes: %{title: "Moe's Tavern"}} =
+               BoxChangeset.put_default_change(changeset, :title, "Moe's Tavern")
+    end
+
+    test "puts the function default result when the field is nil" do
+      changeset = TestUser.changeset(%{})
+
+      assert %Ecto.Changeset{changes: %{title: "Lard Lad Donuts"}} =
+               BoxChangeset.put_default_change(changeset, :title, fn -> "Lard Lad Donuts" end)
     end
   end
 

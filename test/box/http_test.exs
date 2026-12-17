@@ -9,12 +9,13 @@ defmodule Box.HttpTest do
     def request(%Request{}, options) do
       case Keyword.get(options, :error) do
         nil ->
-          {:ok,
-           %Response{
-             status: Keyword.get(options, :status, 200),
-             body: Keyword.get(options, :response_body, ""),
-             headers: Keyword.get(options, :response_headers, [])
-           }}
+          response = %Response{
+            status: Keyword.get(options, :status, 200),
+            body: Keyword.get(options, :response_body, ""),
+            headers: Keyword.get(options, :response_headers, [])
+          }
+
+          {:ok, response}
 
         error ->
           {:error, %HttpError{error: error}}

@@ -1,50 +1,76 @@
 defmodule Box.Config do
   require Config
 
+  @typedoc """
+  Options are `:required`, `:default` (a string), `:separator` (for lists) and
+  per environment hardcoded values (e.g. `test: "value"`).
+  """
+  @type options :: Keyword.t()
+
+  @doc "Fetches a required environment variable as an integer."
+  @spec int!(String.t(), options()) :: integer()
   def int!(key, options \\ []) do
     int(key, Keyword.put(options, :required, true))
   end
 
+  @doc "Fetches an environment variable as an integer."
+  @spec int(String.t(), options()) :: integer() | nil
   def int(key, options \\ []) do
     key
     |> get_env(options)
     |> mutate(&String.to_integer/1)
   end
 
+  @doc "Fetches a required environment variable as a parsed URI."
+  @spec uri!(String.t(), options()) :: URI.t()
   def uri!(key, options \\ []) do
     uri(key, Keyword.put(options, :required, true))
   end
 
+  @doc "Fetches an environment variable as a parsed URI."
+  @spec uri(String.t(), options()) :: URI.t() | nil
   def uri(key, options \\ []) do
     key
     |> get_env(options)
     |> mutate(&URI.parse/1)
   end
 
+  @doc ~S[Fetches a required environment variable as a boolean (`"true"` or `"false"`).]
+  @spec bool!(String.t(), options()) :: boolean()
   def bool!(key, options \\ []) do
     bool(key, Keyword.put(options, :required, true))
   end
 
+  @doc ~S[Fetches an environment variable as a boolean (`"true"` or `"false"`).]
+  @spec bool(String.t(), options()) :: boolean() | nil
   def bool(key, options \\ []) do
     key
     |> get_env(options)
     |> mutate(&to_bool/1)
   end
 
+  @doc "Fetches a required environment variable as a string."
+  @spec get!(String.t(), options()) :: String.t()
   def get!(key, options \\ []) do
     get(key, Keyword.put(options, :required, true))
   end
 
+  @doc "Fetches an environment variable as a string."
+  @spec get(String.t(), options()) :: String.t() | nil
   def get(key, options \\ []) do
     key
     |> get_env(options)
     |> mutate(&Function.identity/1)
   end
 
+  @doc ~S[Fetches a required environment variable as a list split on `:separator` (defaults to `","`).]
+  @spec list!(String.t(), options()) :: [String.t()]
   def list!(key, options \\ []) do
     list(key, Keyword.put(options, :required, true))
   end
 
+  @doc ~S[Fetches an environment variable as a list split on `:separator` (defaults to `","`).]
+  @spec list(String.t(), options()) :: [String.t()] | nil
   def list(key, options \\ []) do
     separator = Keyword.get(options, :separator, ",")
 
@@ -53,20 +79,28 @@ defmodule Box.Config do
     |> mutate(&String.split(&1, separator))
   end
 
+  @doc "Fetches a required environment variable as an atom, creating it if needed."
+  @spec unsafe_atom!(String.t(), options()) :: atom()
   def unsafe_atom!(key, options \\ []) do
     unsafe_atom(key, Keyword.put(options, :required, true))
   end
 
+  @doc "Fetches an environment variable as an atom, creating it if needed."
+  @spec unsafe_atom(String.t(), options()) :: atom()
   def unsafe_atom(key, options \\ []) do
     key
     |> get_env(options)
     |> mutate(&String.to_atom/1)
   end
 
+  @doc "Fetches a required environment variable as an existing atom."
+  @spec atom!(String.t(), options()) :: atom()
   def atom!(key, options \\ []) do
     atom(key, Keyword.put(options, :required, true))
   end
 
+  @doc "Fetches an environment variable as an existing atom."
+  @spec atom(String.t(), options()) :: atom()
   def atom(key, options \\ []) do
     key
     |> get_env(options)

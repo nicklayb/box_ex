@@ -87,7 +87,8 @@ defmodule Box.Cache do
     ]
   end
 
-  @type memoize_option :: {:cache_match, (any() -> boolean())}
+  @type cache_match_function :: (any() -> boolean())
+  @type memoize_option :: {:cache_match, cache_match_function()}
 
   @doc """
   Memoizes a function in the given cache and under the given key. The function will
@@ -118,10 +119,14 @@ defmodule Box.Cache do
     function.(result)
   end
 
+  @doc "Subscribes the owner process to changes of the given key(s) in the cache."
+  @spec observe(cache(), key() | [key()], pid()) :: :ok
   def observe(cache, key_or_keys, owner \\ self()) do
     GenServer.cast(cache, {:observe, key_or_keys, owner})
   end
 
+  @doc "Unsubscribes the owner process from changes of the given key(s) in the cache."
+  @spec deobserve(cache(), key() | [key()], pid()) :: :ok
   def deobserve(cache, key_or_keys, owner \\ self()) do
     GenServer.cast(cache, {:deobserve, key_or_keys, owner})
   end

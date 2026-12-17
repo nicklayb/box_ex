@@ -1,5 +1,6 @@
 defmodule Box.MapTest do
   use Box.BaseCase
+  doctest Box.Map
 
   describe "get_first/2" do
     test "gets first value that matches" do

@@ -1,8 +1,14 @@
 defmodule Box.Cache.Server do
   use GenServer
 
+  alias Box.Cache.Server
+
+  defstruct [:name, :ref, observers: %{}, monitors: %{}]
+
+  @doc "Starts the cache server owning a named `:ets` table."
+  @spec start_link(Keyword.t()) :: GenServer.on_start()
   def start_link(args) do
-    GenServer.start_link(__MODULE__, args, name: Keyword.fetch!(args, :name))
+    GenServer.start_link(Server, args, name: Keyword.fetch!(args, :name))
   end
 
   @impl GenServer
@@ -10,7 +16,7 @@ defmodule Box.Cache.Server do
     {name, options} = Keyword.pop(args, :name)
     ref = :ets.new(name, [:protected, :named_table, :set | options])
 
-    {:ok, %{name: name, ref: ref, observers: %{}, monitors: %{}}}
+    {:ok, %Server{name: name, ref: ref}}
   end
 
   @impl GenServer
@@ -100,19 +106,19 @@ defmodule Box.Cache.Server do
     |> monitor(caller)
   end
 
-  defp add_observer(state, key, caller) do
+  defp add_observer(%Server{} = state, key, caller) do
     observers = Map.update(state.observers, key, [caller], &Enum.uniq([caller | &1]))
 
-    %{state | observers: observers}
+    %Server{state | observers: observers}
   end
 
-  defp remove_observer(state, key, caller) do
+  defp remove_observer(%Server{} = state, key, caller) do
     observers =
       state.observers
       |> Map.update(key, [], &(&1 -- [caller]))
       |> clear_if_empty(key)
 
-    %{state | observers: observers}
+    %Server{state | observers: observers}
   end
 
   defp clear_if_empty(observers, key) do
@@ -123,14 +129,14 @@ defmodule Box.Cache.Server do
     end
   end
 
-  defp monitor(state, caller) do
+  defp monitor(%Server{} = state, caller) do
     case Map.get(state.monitors, caller) do
       ref when is_reference(ref) ->
         state
 
       nil ->
         monitor_ref = Process.monitor(caller)
-        Map.update!(state, :monitors, &Map.put(&1, caller, monitor_ref))
+        map_monitors(state, &Map.put(&1, caller, monitor_ref))
     end
   end
 
@@ -138,10 +144,14 @@ defmodule Box.Cache.Server do
     case Map.get(state.monitors, caller) do
       ref when is_reference(ref) ->
         Process.demonitor(ref)
-        Map.update!(state, :monitors, &Map.delete(&1, caller))
+        map_monitors(state, &Map.delete(&1, caller))
 
       nil ->
         state
     end
+  end
+
+  defp map_monitors(%Server{} = state, function) do
+    %Server{state | monitors: function.(state.monitors)}
   end
 end

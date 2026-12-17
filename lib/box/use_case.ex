@@ -45,37 +45,38 @@ if Code.ensure_loaded?(Ecto.Multi) do
     end
     ```
     """
-    require Logger
-
-    @type params :: any()
+    alias Box.UseCase.Context
 
     @doc """
     Validates if a given use case can be run or not. This can receive options so you can ensure a user's
     presence, some sort of roles etc... If it returns an ̀`{:ok, _}` tuple, we'll move forward to the
     `run/3` callback in order to build an ecto multi.
     """
-    @callback validate(params(), Keyword.t()) :: {:ok, params()} | :ignore | {:error, any()}
+    @callback validate(Context.params(), Keyword.t()) ::
+                {:ok, Context.params()} | :ignore | {:error, any()}
 
     @doc """
     This is where the actual transaction body happens. This receives an empty multi for the use
     to add new transaction step to it. It also receives the same options as the `validate/2` callback.
     """
-    @callback run(Ecto.Multi.t(), params(), Keyword.t()) :: Ecto.Mutli.t()
+    @callback run(Context.multi(), Context.params(), Keyword.t()) :: Context.multi()
 
     @doc """
     This callback will run some side effects post-transactions. It receives the Ecto.Multi result
     as-is so a use can can do various thing from the step. Maybe broadcast a message to a post topic
     when a new comment is created or send an email to a newly created user. Return value is ignored.
     """
-    @callback after_run(params(), Keyword.t()) :: any()
+    @callback after_run(Context.params(), Keyword.t()) :: any()
 
     @doc """
     This callback is involved right before returning. We'll use this callback to "simplify" the return
     value. This can be used to return only a main entity from a 5-6 steps multi result and even preload
     some relations.
     """
-    @callback return(params(), Keyword.t()) :: any()
+    @callback return(Context.params(), Keyword.t()) :: any()
 
+    @doc "Implements the `Box.UseCase` behaviour with default `validate/2`, `after_run/2` and `return/2`"
+    @spec __using__(Keyword.t()) :: Macro.t()
     defmacro __using__(_) do
       quote do
         @behaviour Box.UseCase
@@ -90,54 +91,22 @@ if Code.ensure_loaded?(Ecto.Multi) do
       end
     end
 
-    @type run_function :: (Ecto.Multi.t(), Keyword.t() ->
-                             {:ok, any()} | {:error, any()} | {:error, any(), any(), any()})
-    @type input_option ::
-            {:transaction, Keyword.t()}
-            | {:run, run_function()}
-            | {:after_run?, boolean()}
-    @spec execute(module(), params(), [input_option()]) ::
+    @doc "Executes a use case"
+    @spec execute(Context.use_case(), Context.params(), [Context.input_option()]) ::
             {:ok, any()} | :ignore | {:error, any()}
     def execute(module, params, input_options) do
-      {transaction_options, options_without_transaction} =
-        Keyword.pop(input_options, :transaction, [])
+      context =
+        Context.init(module, params, input_options)
 
-      {run, options} = Keyword.pop!(options_without_transaction, :run)
-
-      Logger.info("[#{inspect(module)}] [execute] [#{inspect(options)}] #{inspect(params)}")
-      start_time = Box.Timer.now()
-
-      with {:ok, new_params} <- module.validate(params, options),
-           {:ok, %Ecto.Multi{} = multi} <- build_multi(module, new_params, options),
-           {:ok, result} <- run.(multi, transaction_options) do
-        end_time = Box.Timer.now()
-
-        Logger.info(
-          "[#{inspect(module)}] [success] [#{inspect(options)}] [#{Box.Integer.to_duration_string(start_time, end_time)}] #{inspect(params)}"
-        )
-
-        options = Keyword.put(options, :params, params)
-
-        if Keyword.get(options, :after_run?, true) do
-          module.after_run(result, options)
-        end
-
-        {:ok, module.return(result, options)}
-      else
-        :ignore ->
-          Logger.info("[#{inspect(module)}] [ignore] #{inspect(options)} [#{inspect(params)}]")
-
-          :ignore
-
-        error ->
-          Logger.error(
-            "[#{inspect(module)}] [error] #{inspect(options)} [#{inspect(params)}] #{inspect(error)}"
-          )
-
-          error
+      with {:ok, valid_context} <- Context.validate(context),
+           {:ok, built_context} <- Context.build_multi(valid_context),
+           {:ok, ran_context} <- Context.run(built_context) do
+        Context.post_run(ran_context)
       end
     end
 
+    @doc "Executes a use case, raising if it fails"
+    @spec execute!(Context.use_case(), Context.params(), [Context.input_option()]) :: any()
     def execute!(module, params, options) do
       case execute(module, params, options) do
         {:ok, result} ->
@@ -151,17 +120,6 @@ if Code.ensure_loaded?(Ecto.Multi) do
 
         {:error, _, _} = error ->
           raise "Usecase #{module} execution failed with #{inspect(error)}"
-      end
-    end
-
-    defp build_multi(module, params, options) do
-      case module.run(Ecto.Multi.new(), params, options) do
-        %Ecto.Multi{} = multi ->
-          Logger.debug("[#{inspect(module)}] [mulit] #{inspect(multi)}")
-          {:ok, multi}
-
-        other ->
-          raise "Expected UseCase #{inspect(module)} to return Ecto.Multi.t(), got: #{inspect(other)}"
       end
     end
   end

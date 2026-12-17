@@ -20,6 +20,13 @@ if Code.ensure_loaded?(Ecto.Repo) do
 
     @doc """
     Creates a new page from another page and some results
+
+    ## Examples
+
+        iex> page = Box.Ecto.Pagination.Page.new(["Homer", "Marge"], :citizens, 2, 0, :id)
+        iex> next_page = Box.Ecto.Pagination.Page.new(["Bart"], page)
+        iex> {next_page.results, next_page.limit, next_page.has_next_page}
+        {["Bart"], 2, false}
     """
     @spec new([result()], t()) :: t()
     def new(results, %Page{query: query, sort_by: sort_by, limit: limit, offset: offset}) do
@@ -27,7 +34,14 @@ if Code.ensure_loaded?(Ecto.Repo) do
     end
 
     @doc """
-    Creates a new page
+    Creates a new page. Results are expected to be fetched with `limit + 1`
+    so that the extra result indicates a next page.
+
+    ## Examples
+
+        iex> page = Box.Ecto.Pagination.Page.new(["Homer", "Marge", "Bart"], :citizens, 2, 0, :id)
+        iex> {page.results, page.has_next_page}
+        {["Homer", "Marge"], true}
     """
     @spec new([result()], query(), non_neg_integer(), non_neg_integer(), sort_by()) :: t()
     def new(results, query, limit, offset, sort_by) do
@@ -45,6 +59,14 @@ if Code.ensure_loaded?(Ecto.Repo) do
 
     @doc """
     Merges two pages together using a merge function.
+
+    ## Examples
+
+        iex> left_page = Box.Ecto.Pagination.Page.new(["Homer"], :citizens, 1, 0, :id)
+        iex> right_page = Box.Ecto.Pagination.Page.new(["Marge"], :citizens, 1, 1, :id)
+        iex> merged_page = Box.Ecto.Pagination.Page.merge(left_page, right_page)
+        iex> {merged_page.results, merged_page.offset}
+        {["Homer", "Marge"], 1}
     """
     @spec merge(t(), t(), ([result()], [result()] -> any())) :: t()
     def merge(
@@ -57,6 +79,12 @@ if Code.ensure_loaded?(Ecto.Repo) do
 
     @doc """
     Maps results over
+
+    ## Examples
+
+        iex> page = Box.Ecto.Pagination.Page.new(["Homer", "Marge"], :citizens, 2, 0, :id)
+        iex> Box.Ecto.Pagination.Page.map_results(page, &Enum.reverse/1).results
+        ["Marge", "Homer"]
     """
     @spec map_results(t(), ([any()] -> [any()])) :: t()
     def map_results(%Page{results: results} = page, function) do
@@ -65,6 +93,12 @@ if Code.ensure_loaded?(Ecto.Repo) do
 
     @doc """
     Maps invdividual result over
+
+    ## Examples
+
+        iex> page = Box.Ecto.Pagination.Page.new(["Homer", "Marge"], :citizens, 2, 0, :id)
+        iex> Box.Ecto.Pagination.Page.map_every_results(page, &String.upcase/1).results
+        ["HOMER", "MARGE"]
     """
     @spec map_every_results(t(), (any() -> any())) :: t()
     def map_every_results(%Page{} = page, function) do

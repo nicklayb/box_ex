@@ -1,5 +1,7 @@
 if Code.ensure_loaded?(Ecto.Repo) do
   defmodule Box.Ecto.RepoHelpers do
+    @doc "Injects query, fetch and pagination helpers into an Ecto repository."
+    @spec __using__(Keyword.t()) :: Macro.t()
     defmacro __using__(options) do
       quote do
         require Ecto.Query

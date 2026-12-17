@@ -10,7 +10,17 @@ defmodule Box.Fraction do
 
   @type t :: %Fraction{numerator: integer(), denominator: integer()}
 
-  @doc "Creates a fraction from primitive types, for strings, see `parse/1`"
+  @doc """
+  Creates a fraction from primitive types, for strings, see `parse/1`
+
+  ## Examples
+
+      iex> Box.Fraction.new({1, 2})
+      %Box.Fraction{numerator: 1, denominator: 2}
+
+      iex> Box.Fraction.new(0.25)
+      %Box.Fraction{numerator: 25, denominator: 100}
+  """
   @spec new({integer(), integer()} | float() | integer()) :: t()
   def new({numerator, denominator}) do
     new(numerator, denominator)
@@ -37,6 +47,11 @@ defmodule Box.Fraction do
 
   @doc """
   Creates a fraction from numerator and denominator
+
+  ## Examples
+
+      iex> Box.Fraction.new(3, 4)
+      %Box.Fraction{numerator: 3, denominator: 4}
   """
   @spec new(integer(), integer()) :: t()
   def new(_, 0) do
@@ -48,13 +63,27 @@ defmodule Box.Fraction do
     %Fraction{numerator: numerator, denominator: denominator}
   end
 
-  @doc "Converts to float"
+  @doc """
+  Converts to tuple
+
+  ## Examples
+
+      iex> Box.Fraction.to_tuple(Box.Fraction.new(3, 4))
+      {3, 4}
+  """
   @spec to_tuple(t()) :: {integer(), integer()}
   def to_tuple(%Fraction{numerator: numerator, denominator: denominator}) do
     {numerator, denominator}
   end
 
-  @doc "Converts to float"
+  @doc """
+  Converts to float
+
+  ## Examples
+
+      iex> Box.Fraction.to_float(Box.Fraction.new(3, 4))
+      0.75
+  """
   @spec to_float(t()) :: Float.t()
   def to_float(%Fraction{numerator: numerator, denominator: denominator}) do
     numerator / denominator
@@ -67,6 +96,14 @@ defmodule Box.Fraction do
   - Integer (`"43"`): rendered as `%Fraction{numerator: 43, denominator: 1}`
   - Float (`"12.1"`): rendered as `%Fraction{numerator: 121, denominator: 10}`
   - Fraction (`"12/14"`): rendered as `%Fraction{numerator: 12, denominator: 14}`
+
+  ## Examples
+
+      iex> Box.Fraction.parse("12/14")
+      %Box.Fraction{numerator: 12, denominator: 14}
+
+      iex> Box.Fraction.parse("12.1")
+      %Box.Fraction{numerator: 121, denominator: 10}
   """
   @spec parse(String.t()) :: Fraction.t()
   def parse(string) do
@@ -104,6 +141,14 @@ defmodule Box.Fraction do
 
   @doc """
   Converts a fraction to string.
+
+  ## Examples
+
+      iex> Box.Fraction.to_string(Box.Fraction.new(3, 4))
+      "3/4"
+
+      iex> Box.Fraction.to_string(Box.Fraction.new(5, 2))
+      "2.5"
   """
   @spec to_string(t()) :: String.t()
   def to_string(%Fraction{denominator: same, numerator: same}), do: "1"
@@ -125,6 +170,14 @@ defmodule Box.Fraction do
   Compares two fraction. The fractions are compared using
   their float conversion in order to make sure unsimplified
   expression gets invalid results.
+
+  ## Examples
+
+      iex> Box.Fraction.compare(Box.Fraction.new(1, 2), Box.Fraction.new(2, 4))
+      :eq
+
+      iex> Box.Fraction.compare(Box.Fraction.new(3, 4), Box.Fraction.new(1, 2))
+      :gt
   """
   @spec compare(t(), t()) :: :gt | :lt | :eq
   def compare(%Fraction{} = left, %Fraction{} = right) do

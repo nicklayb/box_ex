@@ -1,5 +1,6 @@
 defmodule Box.MaybeTest do
   use Box.BaseCase
+  doctest Box.Maybe
 
   describe "map/2" do
     test "maps value over if not nil" do
