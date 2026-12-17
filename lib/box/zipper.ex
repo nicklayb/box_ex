@@ -21,7 +21,7 @@ defmodule Box.Zipper do
   @type move_result :: {:cont, t()} | {:reset, t()}
 
   @doc "Moves the zipper to the next element"
-  @spec new(t() | move_result()) :: move_result()
+  @spec next(t() | move_result()) :: move_result()
   def next(%Zipper{previous: previous, current: current, next: []}) do
     [current | next] = Enum.reverse([current | previous])
     {:reset, %Zipper{next: next, previous: [], current: current}}

@@ -8,6 +8,7 @@ defmodule Box.Integer do
   ]
   @unit_keys Keyword.keys(@units)
 
+  @doc "Formats the duration between two times as a human readable string."
   @spec to_duration_string(integer(), integer()) :: String.t()
   def to_duration_string(start_time, end_time), do: to_duration_string(end_time - start_time)
 
@@ -29,6 +30,8 @@ defmodule Box.Integer do
     "#{round(duration)}#{unit}"
   end
 
+  @doc "Formats a duration expressed in the given unit as a human readable string."
+  @spec to_duration_string_with_unit(integer(), :us | :ms | :s | :m | :h | :d) :: String.t()
   def to_duration_string_with_unit(integer, :us), do: to_duration_string(integer)
 
   def to_duration_string_with_unit(integer, unit) when unit in @unit_keys do

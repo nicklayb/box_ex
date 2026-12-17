@@ -33,6 +33,8 @@ defmodule Box.Generator.Color do
     generate(color_type, random(alpha_option), options)
   end
 
+  @doc "Generates a color of the given type (`:hsl` or `:rgb`) with the given alpha."
+  @spec generate(:hsl | :rgb, integer(), Keyword.t()) :: Color.t() | String.t()
   def generate(:hsl, alpha, options) do
     [hue, saturation, lightness] =
       Enum.map([:hue, :saturation, :lightness], fn parameter ->

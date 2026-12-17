@@ -18,6 +18,8 @@ if Code.ensure_loaded?(Ecto.Multi) do
     @type run_function :: (Ecto.Multi.t(), Keyword.t() ->
                              {:ok, any()} | {:error, any()} | {:error, any(), any(), any()})
 
+    @type use_case :: module()
+
     @type params :: any()
 
     @type multi :: Ecto.Multi.t()
@@ -25,10 +27,11 @@ if Code.ensure_loaded?(Ecto.Multi) do
     @type input_option ::
             {:transaction, Keyword.t()}
             | {:run, run_function()}
+            | {:middlewares, [Middleware.t()]}
             | {:after_run?, boolean()}
 
     @type t :: %Context{
-            use_case: module(),
+            use_case: use_case(),
             params: params(),
             run_function: run_function(),
             use_case_options: Keyword.t(),
@@ -39,6 +42,8 @@ if Code.ensure_loaded?(Ecto.Multi) do
             assigns: map()
           }
 
+    @doc "Builds a context for the given use case, params and input options"
+    @spec init(use_case(), params(), [input_option()]) :: t()
     def init(use_case, params, input_options) do
       {%{
          transaction: transaction_options,
@@ -63,6 +68,8 @@ if Code.ensure_loaded?(Ecto.Multi) do
       }
     end
 
+    @doc "Runs the use case validation surrounded by the validation middlewares"
+    @spec validate(t()) :: {:ok, t()} | :ignore | {:error, any()}
     def validate(%Context{} = context) do
       with {:continue, %Context{} = new_context} <- invoke_middlewares(context, :before_validate),
            {:ok, %Context{} = validated_context} <- run_validation(new_context),
@@ -84,6 +91,8 @@ if Code.ensure_loaded?(Ecto.Multi) do
       end
     end
 
+    @doc "Builds the use case's `Ecto.Multi`, raising if the use case does not return one"
+    @spec build_multi(t()) :: {:ok, t()}
     def build_multi(
           %Context{
             use_case: use_case,
@@ -101,6 +110,8 @@ if Code.ensure_loaded?(Ecto.Multi) do
       end
     end
 
+    @doc "Runs the multi using the run function surrounded by the transaction middlewares"
+    @spec run(t()) :: {:ok, t()} | {:error, any()} | {:error, any(), any(), any()}
     def run(%Context{} = context) do
       with {:continue, %Context{} = new_context} <-
              invoke_middlewares(context, :before_transaction),
@@ -122,6 +133,8 @@ if Code.ensure_loaded?(Ecto.Multi) do
       end
     end
 
+    @doc "Runs the use case's `after_run/2` side effects (unless disabled) and returns its `return/2` value"
+    @spec post_run(t()) :: {:ok, any()}
     def post_run(%Context{
           use_case: use_case,
           use_case_options: use_case_options,
@@ -159,10 +172,14 @@ if Code.ensure_loaded?(Ecto.Multi) do
       end
     end
 
+    @doc "Assigns a value under the given key in the context's assigns"
+    @spec assign(t(), any(), any()) :: t()
     def assign(%Context{} = context, key, value) do
       assign(context, fn assigns -> Map.put(assigns, key, value) end)
     end
 
+    @doc "Updates the context's assigns using the given function"
+    @spec assign(t(), (map() -> map())) :: t()
     def assign(%Context{assigns: old_assigns} = context, function) do
       assigns = function.(old_assigns)
       %Context{context | assigns: assigns}

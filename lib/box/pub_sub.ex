@@ -92,11 +92,19 @@ if Code.ensure_loaded?(Phoenix.PubSub) do
       end
     end
 
+    @type server :: Phoenix.PubSub.t()
+    @type topic :: term()
+    @type topic_or_topics :: topic() | [topic()]
+
+    @doc "Unsubscribes then subscribes the caller to the given topics"
+    @spec resubscribe(server(), topic_or_topics(), Keyword.t()) :: :ok
     def resubscribe(server, topic_or_topics, options \\ []) do
       unsubscribe(server, topic_or_topics, options)
       subscribe(server, topic_or_topics, options)
     end
 
+    @doc "Unsubscribes the caller from the given topics"
+    @spec unsubscribe(server(), topic_or_topics(), Keyword.t()) :: :ok
     def unsubscribe(server, topic_or_topics, options \\ []) do
       topic_or_topics
       |> List.wrap()
@@ -105,6 +113,8 @@ if Code.ensure_loaded?(Phoenix.PubSub) do
       end)
     end
 
+    @doc "Broadcasts every given message to every given topic"
+    @spec broadcast(server(), topic_or_topics(), term(), Keyword.t()) :: :ok
     def broadcast(server, topic_or_topics, message_or_messages, options \\ []) do
       dispatcher = Keyword.get(options, :dispatcher, Box.PubSub.Dispatcher) || Phoenix.PubSub
 
@@ -134,6 +144,8 @@ if Code.ensure_loaded?(Phoenix.PubSub) do
       Phoenix.PubSub.broadcast(server, topic, message, dispatcher)
     end
 
+    @doc "Subscribes the caller to the given topics"
+    @spec subscribe(server(), topic_or_topics(), Keyword.t()) :: :ok
     def subscribe(server, topic_or_topics, options \\ []) do
       topic_or_topics
       |> List.wrap()

@@ -31,6 +31,7 @@ defmodule Box.Color do
   defguardp is_percent(value) when value >= 0 and value <= @max_percent
   defguardp is_degree(value) when value >= 0 and value <= @max_degree
 
+  @doc "Builds an HSL color, raising if a component is out of range."
   @spec hsl!(hsl(), alpha()) :: t()
   def hsl!({hue, saturation, lightness}, alpha \\ @full_alpha)
       when is_degree(hue) and is_percent(saturation) and is_percent(lightness) and
@@ -38,12 +39,14 @@ defmodule Box.Color do
     %Color{format: :hsl, value: {hue, saturation, lightness}, alpha: alpha}
   end
 
+  @doc "Builds an RGB color, raising if a component is out of range."
   @spec rgb!(rgb(), alpha()) :: t()
   def rgb!({red, green, blue}, alpha \\ @full_alpha)
       when is_hex(red) and is_hex(green) and is_hex(blue) and is_percent(alpha) do
     %Color{format: :rgb, value: {red, green, blue}, alpha: alpha}
   end
 
+  @doc "Builds an RGB color from a hexadecimal string (`RRGGBB` or `RRGGBBAA`)."
   @spec rgb_from_hex!(String.t()) :: t()
   def rgb_from_hex!(hex) do
     <<red::8, green::8, blue::8, maybe_alpha::binary>> =
@@ -60,6 +63,7 @@ defmodule Box.Color do
     rgb!({red, green, blue}, alpha)
   end
 
+  @doc "Converts a color to the HSL format."
   @spec to_hsl(t()) :: t()
   def to_hsl(%Color{format: :hsl} = color), do: color
 
@@ -106,6 +110,7 @@ defmodule Box.Color do
     end
   end
 
+  @doc "Converts a color to the RGB format."
   @spec to_rgb(t()) :: t()
   def to_rgb(%Color{format: :rgb} = color), do: color
 
@@ -155,12 +160,14 @@ defmodule Box.Color do
     end
   end
 
+  @doc "Sets the alpha (opacity percent) of a color."
   @spec put_alpha(t(), alpha()) :: t()
   def put_alpha(%Color{} = color, alpha) when is_percent(alpha) do
     %Color{color | alpha: alpha}
   end
 
   @type to_hex_option :: {:with_alpha, boolean()}
+  @doc "Converts a color to a hexadecimal string, including alpha when not opaque or when `:with_alpha` is set."
   @spec to_hex(t(), [to_hex_option()]) :: String.t()
   def to_hex(color, options \\ [])
 
@@ -180,13 +187,16 @@ defmodule Box.Color do
     |> to_hex(options)
   end
 
+  @doc "Returns whether the color is in the HSL format."
   @spec hsl?(t()) :: boolean()
   def hsl?(%Color{format: format}), do: format == :hsl
 
+  @doc "Returns whether the color is in the RGB format."
   @spec rgb?(t()) :: boolean()
   def rgb?(%Color{format: format}), do: format == :rgb
 
   @type to_css_option :: {:with_alpha, boolean()}
+  @doc "Converts a color to a CSS string, preferring its source format."
   @spec to_css(t(), [to_css_option()]) :: String.t()
   def to_css(color, options \\ [])
 
@@ -210,10 +220,14 @@ defmodule Box.Color do
     to_css_rgb(color, options)
   end
 
+  @doc "Converts an HSL color to a CSS `hsl(...)` string."
+  @spec to_css_hsl(t(), [to_css_option()]) :: String.t()
   def to_css_hsl(%Color{value: {hue, saturation, lightness}, alpha: alpha}, options) do
     "hsl(#{hue}, #{saturation}%, #{lightness}%#{alpha_to_string(alpha, options)})"
   end
 
+  @doc "Converts an RGB color to a CSS `rgb(...)` string."
+  @spec to_css_rgb(t(), [to_css_option()]) :: String.t()
   def to_css_rgb(%Color{value: {red, green, blue}, alpha: alpha}, options) do
     "rgb(#{red}, #{green}, #{blue}#{alpha_to_string(alpha, options)})"
   end
@@ -331,6 +345,10 @@ defmodule Box.Color do
 
   defp decode_format(_, _), do: nil
 
+  @type component :: :hue | :saturation | :lightness | :alpha | :red | :green | :blue
+
+  @doc "Returns the range of valid values for a color component."
+  @spec range(component()) :: Range.t()
   def range(:hue), do: 1..@max_degree
   def range(:saturation), do: 1..@max_percent
   def range(:lightness), do: 1..@max_percent

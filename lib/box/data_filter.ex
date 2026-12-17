@@ -7,13 +7,21 @@ defmodule Box.DataFilter do
 
   @type params() :: map()
 
+  @type query_key() :: atom() | String.t()
+
+  @type query_params() :: %{optional(String.t()) => any()}
+
+  @type query_option() :: {:accumulator, map()} | {:skip, [key()]}
+
   @callback cast(filter(), atom(), key()) :: struct() | filter()
 
   @callback apply(filter(), accumulator(), key(), any()) :: accumulator()
 
   @callback to_query(filter(), key(), any()) ::
-              String.t() | nil | :ignore | {atom() | String.t(), String.t()}
+              String.t() | nil | :ignore | {query_key(), String.t()}
 
+  @doc "Defines a data filter struct with the given `:fields` and implements its helpers."
+  @spec __using__(Keyword.t()) :: Macro.t()
   defmacro __using__(options) do
     quote do
       alias Box.DataFilter
@@ -111,6 +119,8 @@ defmodule Box.DataFilter do
   def valid_field?(%filter_module{__data_filter__: true}, field),
     do: field in filter_module.fields()
 
+  @doc "Converts a filter into a map of query parameters, skipping fields given in `:skip`."
+  @spec to_query_params(filter(), [query_option()]) :: query_params()
   def to_query_params(%filter_module{__data_filter__: true} = filter, options) do
     accumulator = Keyword.get(options, :accumulator, %{})
     skipped_fields = Keyword.get(options, :skip, [])
@@ -133,6 +143,8 @@ defmodule Box.DataFilter do
     end
   end
 
+  @doc "Converts a filter into an encoded URL query string."
+  @spec to_query_string(filter(), [query_option()]) :: String.t()
   def to_query_string(%_{__data_filter__: true} = filter, options) do
     filter
     |> to_query_params(options)

@@ -37,6 +37,8 @@ if Code.ensure_loaded?(Ecto.Multi) do
     @doc "Runs after the transaction runs"
     @callback after_transaction(context(), options()) :: :ok
 
+    @doc "Implements the `Box.UseCase.Middleware` behaviour with pass-through defaults and a `new/1` constructor"
+    @spec __using__(Keyword.t()) :: Macro.t()
     defmacro __using__(_) do
       quote do
         import Box.UseCase.Middleware
@@ -86,7 +88,8 @@ if Code.ensure_loaded?(Ecto.Multi) do
       %Middleware{name: name, module: module, options: init_options}
     end
 
-    @spec invoke(t(), step()) :: t()
+    @doc "Invokes the middleware's `init/1` callback, or the callback matching the given step with the context"
+    @spec invoke(t(), :init) :: t()
     def invoke(%Middleware{module: module, options: options} = middleware, :init) do
       case module.init(options) do
         :ok -> middleware
@@ -94,7 +97,8 @@ if Code.ensure_loaded?(Ecto.Multi) do
       end
     end
 
-    @spec invoke(t(), Context.t(), step()) :: t()
+    @spec invoke(t(), Context.t(), step()) ::
+            {:continue, Context.t()} | {:halt, t(), any()}
     def invoke(
           %Middleware{module: module, options: options} = middleware,
           context,

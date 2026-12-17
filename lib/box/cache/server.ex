@@ -5,8 +5,10 @@ defmodule Box.Cache.Server do
 
   defstruct [:name, :ref, observers: %{}, monitors: %{}]
 
+  @doc "Starts the cache server owning a named `:ets` table."
+  @spec start_link(Keyword.t()) :: GenServer.on_start()
   def start_link(args) do
-    GenServer.start_link(__MODULE__, args, name: Keyword.fetch!(args, :name))
+    GenServer.start_link(Server, args, name: Keyword.fetch!(args, :name))
   end
 
   @impl GenServer

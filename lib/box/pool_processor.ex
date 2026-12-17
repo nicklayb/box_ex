@@ -26,13 +26,15 @@ defmodule Box.PoolProcessor do
   """
   @spec start_link([option()]) :: Supervisor.on_start_child()
   def start_link(args) do
-    Supervisor.start_link(__MODULE__, args, name: Keyword.get(args, :name))
+    Supervisor.start_link(PoolProcessor, args, name: Keyword.get(args, :name))
   end
 
   @impl Supervisor
   def init(args) do
+    manager_args = Keyword.merge(args, supervisor_pid: self())
+
     children = [
-      {Manager, Keyword.merge(args, supervisor_pid: self())},
+      {Manager, manager_args},
       DynamicSupervisor
     ]
 
@@ -78,6 +80,10 @@ defmodule Box.PoolProcessor do
     }
   end
 
+  @doc """
+  Spawns a linked process executing the given function or MFA
+  """
+  @spec spawn_process(execute_function()) :: {:ok, pid()}
   def spawn_process(function) do
     pid =
       case function do

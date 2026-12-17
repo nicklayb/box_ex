@@ -44,8 +44,8 @@ defmodule Mix.Tasks.Box.RenameProject do
     end
 
     case run(from, to, options) do
-      [] -> Logger.info("[#{inspect(__MODULE__)}] no files replaced")
-      files -> Logger.info("[#{inspect(__MODULE__)}] #{length(files)} replaced")
+      [] -> Logger.info("[#{inspect(Mix.Tasks.Box.RenameProject)}] no files replaced")
+      files -> Logger.info("[#{inspect(Mix.Tasks.Box.RenameProject)}] #{length(files)} replaced")
     end
   end
 
@@ -114,10 +114,10 @@ defmodule Mix.Tasks.Box.RenameProject do
 
   defp rename_file(old_name, new_name, options) do
     if dry_run?(options) do
-      Logger.info("[#{inspect(__MODULE__)}] [dryrun] #{old_name} -> #{new_name}")
+      Logger.info("[#{inspect(Mix.Tasks.Box.RenameProject)}] [dryrun] #{old_name} -> #{new_name}")
     else
       :ok = File.rename(old_name, new_name)
-      Logger.info("[#{inspect(__MODULE__)}] #{old_name} -> #{new_name}")
+      Logger.info("[#{inspect(Mix.Tasks.Box.RenameProject)}] #{old_name} -> #{new_name}")
     end
 
     true
@@ -140,11 +140,11 @@ defmodule Mix.Tasks.Box.RenameProject do
 
   defp write_content(file, _from, new_content, options) do
     if dry_run?(options) do
-      Logger.info("[#{inspect(__MODULE__)}] [dryrun] #{file} updated")
+      Logger.info("[#{inspect(Mix.Tasks.Box.RenameProject)}] [dryrun] #{file} updated")
       false
     else
       :ok = File.write!(file, new_content)
-      Logger.info("[#{inspect(__MODULE__)}] #{file} updated")
+      Logger.info("[#{inspect(Mix.Tasks.Box.RenameProject)}] #{file} updated")
       true
     end
   end

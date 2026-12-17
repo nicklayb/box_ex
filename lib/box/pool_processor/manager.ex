@@ -1,6 +1,7 @@
 defmodule Box.PoolProcessor.Manager do
   use GenServer
 
+  alias Box.PoolProcessor.Manager
   alias Box.PoolProcessor.Manager.State
   alias Box.PoolProcessor.QueueBehaviour
 
@@ -9,12 +10,12 @@ defmodule Box.PoolProcessor.Manager do
   @type option ::
           {:size, non_neg_integer()}
           | {:supervisor_pid, pid()}
-          | {:queue, State.queue_spec() | module()}
+          | {:queue, State.queue_option()}
 
   @doc "Starts a state"
   @spec start_link([option()]) :: GenServer.on_start()
   def start_link(args) do
-    GenServer.start_link(__MODULE__, args)
+    GenServer.start_link(Manager, args)
   end
 
   @impl GenServer
@@ -41,7 +42,7 @@ defmodule Box.PoolProcessor.Manager do
 
   @impl GenServer
   def handle_info({:DOWN, ref, :process, pid, _}, %State{} = state) do
-    Logger.debug("[#{inspect(__MODULE__)}] [#{inspect(pid)}] down")
+    Logger.debug("[#{inspect(Manager)}] [#{inspect(pid)}] down")
 
     notify_watchers(state, ref)
 

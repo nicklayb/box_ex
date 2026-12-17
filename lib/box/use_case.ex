@@ -75,6 +75,8 @@ if Code.ensure_loaded?(Ecto.Multi) do
     """
     @callback return(Context.params(), Keyword.t()) :: any()
 
+    @doc "Implements the `Box.UseCase` behaviour with default `validate/2`, `after_run/2` and `return/2`"
+    @spec __using__(Keyword.t()) :: Macro.t()
     defmacro __using__(_) do
       quote do
         @behaviour Box.UseCase
@@ -104,6 +106,7 @@ if Code.ensure_loaded?(Ecto.Multi) do
     end
 
     @doc "Executes a use case, raising if it fails"
+    @spec execute!(Context.use_case(), Context.params(), [Context.input_option()]) :: any()
     def execute!(module, params, options) do
       case execute(module, params, options) do
         {:ok, result} ->

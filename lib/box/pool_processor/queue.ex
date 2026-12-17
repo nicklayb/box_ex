@@ -53,10 +53,14 @@ defmodule Box.PoolProcessor.List do
 end
 
 defmodule Run do
+  @doc "Sleeps for the given duration in milliseconds"
+  @spec start(non_neg_integer(), any()) :: :ok
   def start(timer, _args) do
     Process.sleep(timer)
   end
 
+  @doc "Builds an MFA that runs `start/2` with the given arguments"
+  @spec spec(non_neg_integer(), any()) :: mfa()
   def spec(timer, args) do
     {Run, :start, [timer, args]}
   end

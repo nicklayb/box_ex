@@ -19,12 +19,15 @@ defmodule Box.PoolProcessor.Manager.State do
           watchers: %{reference() => [pid()]}
         }
 
+  @type queue_option :: queue_spec() | module()
+
   @type init_option ::
           {:supervisor_pid, pid()}
           | {:size, non_neg_integer()}
-          | {:queue, queue_spec() | module()}
+          | {:queue, queue_option()}
 
   @default_size 5
+  @doc "Initializes the manager state, telling whether the queue needs to be loaded"
   @spec init([init_option()]) :: {:load_queue, t()} | {:ok, t()}
   def init(args) do
     {queue, load?} = init_queue(args)
@@ -67,7 +70,7 @@ defmodule Box.PoolProcessor.Manager.State do
     ref = Process.monitor(pid)
 
     Logger.debug(
-      "[#{inspect(__MODULE__)}] [#{inspect(pid)}] [#{function_to_string(function)}] starting"
+      "[#{inspect(State)}] [#{inspect(pid)}] [#{function_to_string(function)}] starting"
     )
 
     state
@@ -75,6 +78,7 @@ defmodule Box.PoolProcessor.Manager.State do
     |> map_watchers(&Map.put(&1, ref, watchers))
   end
 
+  @doc "Removes a finished process and its watchers from the state"
   @spec finish_process(t(), reference()) :: t()
   def finish_process(%State{} = state, ref) do
     state
@@ -82,12 +86,14 @@ defmodule Box.PoolProcessor.Manager.State do
     |> map_watchers(&Map.delete(&1, ref))
   end
 
+  @doc "Enqueues a function with optional watchers to be notified on completion"
   @spec enqueue(t(), function(), [GenServer.from()]) :: t()
   def enqueue(%State{} = state, function, watchers \\ []) do
-    Logger.debug("[#{inspect(__MODULE__)}] [#{function_to_string(function)}] enequeued")
+    Logger.debug("[#{inspect(State)}] [#{function_to_string(function)}] enequeued")
     map_queue_state(state, &QueueBehaviour.enqueue(&1, &2, function, watchers))
   end
 
+  @doc "Starts the next queued function if the pool has room"
   @spec dequeue(t()) :: t()
   def dequeue(%State{queue: {queue_spec, queue_state}} = state) do
     case {QueueBehaviour.dequeue(queue_spec, queue_state), has_room?(state)} do
@@ -105,6 +111,7 @@ defmodule Box.PoolProcessor.Manager.State do
   end
 
   @type queue_state_mapper :: (queue_spec(), queue_state() -> queue_state())
+  @doc "Updates the queue state using the given mapper function"
   @spec map_queue_state(t(), queue_state_mapper()) :: t()
   def map_queue_state(%State{queue: {queue_spec, queue_state}} = state, function) do
     new_state = function.(queue_spec, queue_state)
@@ -119,6 +126,7 @@ defmodule Box.PoolProcessor.Manager.State do
     %State{state | watchers: function.(watchers)}
   end
 
+  @doc "Dequeues a function and tells whether more can be processed"
   @spec backfill(t()) :: {:continue, t()} | {:done, t()}
   def backfill(%State{} = state) do
     state = dequeue(state)

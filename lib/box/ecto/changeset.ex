@@ -116,10 +116,12 @@ if Code.ensure_loaded?(Ecto.Changeset) and Code.ensure_loaded?(Gettext) do
 
     def update_valid(changeset, _), do: changeset
 
+    @type slug_exists_function :: (String.t() -> boolean())
+
     @type generate_slug_option ::
             {:source, atom()}
             | {:field, atom()}
-            | {:exists?, (String.t() -> boolean())}
+            | {:exists?, slug_exists_function()}
             | {:separator, String.t()}
     @doc """
     Generates a slug from another field on the schema

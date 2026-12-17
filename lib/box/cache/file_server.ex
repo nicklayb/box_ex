@@ -3,6 +3,8 @@ defmodule Box.Cache.FileServer do
 
   @callback decode(String.t(), Keyword.t()) :: {:ok, [{String.t(), any()}]} | {:error, any()}
 
+  @doc "Starts an agent that loads the decoded file content into a named `:ets` table."
+  @spec start_link(Keyword.t()) :: Agent.on_start()
   def start_link(args) do
     name = Keyword.fetch!(args, :name)
     file = Keyword.fetch!(args, :file)

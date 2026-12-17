@@ -4,6 +4,7 @@ defmodule Box.Html do
 
   @type class :: String.t() | conditional_class()
 
+  @doc "Builds a CSS class string by appending static or conditional classes."
   @spec class(String.t(), class() | [class()] | nil) :: String.t()
   def class(initial \\ "", classes)
 
@@ -32,6 +33,7 @@ defmodule Box.Html do
 
   def class(initial, _), do: initial
 
+  @doc "Converts an atom or snake_case string into a title cased string."
   @spec titleize(atom() | String.t()) :: String.t()
   def titleize(atom) when is_atom(atom) do
     atom

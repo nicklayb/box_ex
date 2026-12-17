@@ -5,13 +5,16 @@ if Code.ensure_loaded?(Ecto.ParameterizedType) do
     """
     use Ecto.ParameterizedType
 
+    @impl Ecto.ParameterizedType
     def type(%{type: :atom}), do: {:array, :string}
     def type(%{type: type}), do: {:array, type}
 
+    @impl Ecto.ParameterizedType
     def init(options) do
       %{type: Keyword.fetch!(options, :type)}
     end
 
+    @impl Ecto.ParameterizedType
     def cast(%MapSet{} = map_set, _params) do
       {:ok, map_set}
     end
@@ -22,6 +25,7 @@ if Code.ensure_loaded?(Ecto.ParameterizedType) do
 
     def cast(_, _), do: :error
 
+    @impl Ecto.ParameterizedType
     def load(list, loader, params) when is_list(list) do
       load_inner_type(list, loader, params)
     end
@@ -30,6 +34,7 @@ if Code.ensure_loaded?(Ecto.ParameterizedType) do
       {:ok, MapSet.new()}
     end
 
+    @impl Ecto.ParameterizedType
     def dump(%MapSet{} = map_set, dumper, params) do
       dump_inner_type(map_set, dumper, params)
     end
@@ -40,6 +45,7 @@ if Code.ensure_loaded?(Ecto.ParameterizedType) do
 
     def dump(_, _dumper, _params), do: :error
 
+    @impl Ecto.ParameterizedType
     def equal?(%MapSet{} = left, %MapSet{} = right, _params) do
       MapSet.equal?(left, right)
     end

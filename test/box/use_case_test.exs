@@ -4,12 +4,14 @@ defmodule Box.UseCaseTest do
   defmodule MessageBackMiddleware do
     use Box.UseCase.Middleware
 
-    @impl true
+    @impl Box.UseCase.Middleware
     def init(options) do
-      {:ok, %{stop_at: Keyword.get(options, :stop_at), pid: Keyword.fetch!(options, :pid)}}
+      stop_at = Keyword.get(options, :stop_at)
+      pid = Keyword.fetch!(options, :pid)
+      {:ok, %{stop_at: stop_at, pid: pid}}
     end
 
-    @impl true
+    @impl Box.UseCase.Middleware
     def before_validate(_, %{stop_at: :before_validate}) do
       {:halt, :stopped}
     end
@@ -19,7 +21,7 @@ defmodule Box.UseCaseTest do
       :continue
     end
 
-    @impl true
+    @impl Box.UseCase.Middleware
     def after_validate(_, %{stop_at: :after_validate}) do
       {:halt, :stopped}
     end
@@ -29,7 +31,7 @@ defmodule Box.UseCaseTest do
       :continue
     end
 
-    @impl true
+    @impl Box.UseCase.Middleware
     def before_transaction(_, %{stop_at: :before_transaction}) do
       {:halt, :stopped}
     end
@@ -39,7 +41,7 @@ defmodule Box.UseCaseTest do
       :continue
     end
 
-    @impl true
+    @impl Box.UseCase.Middleware
     def after_transaction(_, %{stop_at: :after_transaction}) do
       {:halt, :stopped}
     end
@@ -142,14 +144,14 @@ defmodule Box.UseCaseTest do
         option: :value
       ]
 
+      middleware = MessageBackMiddleware.new(pid: self())
+
       assert {:ok,
               %{
                 multi_result: %{step: {:put, {^params, _}}} = multi_result,
                 options: returned_options
               }} =
-               execute(TestUseCase, params, [
-                 {:middlewares, [MessageBackMiddleware.new(pid: self())]} | options
-               ])
+               execute(TestUseCase, params, [{:middlewares, [middleware]} | options])
 
       assert returned_options == [{:params, params} | options]
       assert_receive({:after_run, ^multi_result, ^returned_options})

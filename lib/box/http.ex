@@ -34,6 +34,8 @@ defmodule Box.Http do
   alias Box.Http.Request
   alias Box.Http.Response
 
+  @doc "Defines an HTTP client module using the adapter configured for `:otp_app`."
+  @spec __using__(Keyword.t()) :: Macro.t()
   defmacro __using__(options) do
     quote do
       @otp_app Keyword.fetch!(unquote(options), :otp_app)
