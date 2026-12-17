@@ -10,6 +10,7 @@ defmodule Box.Zipper do
 
   defguardp is_cont_or_reset(cont_or_reset) when cont_or_reset in ~w(cont reset)a
 
+  @doc "Creates a zipper"
   @spec new(nonempty_list()) :: t()
   def new([current | next]) do
     %Zipper{next: next, current: current}
@@ -19,6 +20,7 @@ defmodule Box.Zipper do
 
   @type move_result :: {:cont, t()} | {:reset, t()}
 
+  @doc "Moves the zipper to the next element"
   @spec new(t() | move_result()) :: move_result()
   def next(%Zipper{previous: previous, current: current, next: []}) do
     [current | next] = Enum.reverse([current | previous])
@@ -33,6 +35,7 @@ defmodule Box.Zipper do
     next(zipper)
   end
 
+  @doc "Moves the zipper back to the previous element"
   @spec previous(t() | move_result()) :: move_result()
   def previous(%Zipper{previous: [], current: current, next: next}) do
     [current | previous] = Enum.reverse([current | next])
@@ -51,11 +54,13 @@ defmodule Box.Zipper do
     previous(zipper)
   end
 
+  @doc "Gets current element"
   @spec current(t()) :: any()
   def current(%Zipper{current: current}) do
     current
   end
 
+  @doc "Resets the zipper to its initial state"
   @spec reset(t()) :: t()
   def reset(%Zipper{previous: []} = zipper) do
     zipper
@@ -71,6 +76,7 @@ defmodule Box.Zipper do
     end
   end
 
+  @doc "Returns an ordered list"
   @spec to_ordered_list(t()) :: [any() | {:current, any()}]
   def to_ordered_list(%Zipper{previous: previous, next: next, current: current}) do
     Enum.reverse(previous) ++ [{:current, current} | next]

@@ -15,6 +15,30 @@ if Code.ensure_loaded?(Ecto.Multi) do
     alias Box.UseCase.Context
     alias Box.UseCase.Middleware
 
+    @type run_function :: (Ecto.Multi.t(), Keyword.t() ->
+                             {:ok, any()} | {:error, any()} | {:error, any(), any(), any()})
+
+    @type params :: any()
+
+    @type multi :: Ecto.Multi.t()
+
+    @type input_option ::
+            {:transaction, Keyword.t()}
+            | {:run, run_function()}
+            | {:after_run?, boolean()}
+
+    @type t :: %Context{
+            use_case: module(),
+            params: params(),
+            run_function: run_function(),
+            use_case_options: Keyword.t(),
+            middlewares: [Middleware.t()],
+            transaction_options: Keyword.t(),
+            multi: multi(),
+            result: :not_run_yet | term(),
+            assigns: map()
+          }
+
     def init(use_case, params, input_options) do
       {%{
          transaction: transaction_options,
@@ -86,8 +110,14 @@ if Code.ensure_loaded?(Ecto.Multi) do
       end
     end
 
-    defp run_use_case(%Context{run_function: run_function, multi: multi} = context) do
-      with {:ok, result} <- run_function.(multi) do
+    defp run_use_case(
+           %Context{
+             run_function: run_function,
+             transaction_options: transaction_options,
+             multi: multi
+           } = context
+         ) do
+      with {:ok, result} <- run_function.(multi, transaction_options) do
         {:ok, %Context{context | result: result}}
       end
     end
@@ -112,7 +142,7 @@ if Code.ensure_loaded?(Ecto.Multi) do
     end
 
     defp invoke_middlewares(%Context{} = context, [], _action) do
-      {:ok, context}
+      {:continue, context}
     end
 
     defp invoke_middlewares(
@@ -121,8 +151,8 @@ if Code.ensure_loaded?(Ecto.Multi) do
            step
          ) do
       case Middleware.invoke(middleware, context, step) do
-        {:continue, context} ->
-          invoke_middlewares(context, middlewares, step)
+        {:continue, new_context} ->
+          invoke_middlewares(new_context, middlewares, step)
 
         {:halt, middleware, reason} ->
           {:error, {:halted, middleware, reason}}

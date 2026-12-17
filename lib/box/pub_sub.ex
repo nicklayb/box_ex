@@ -1,5 +1,12 @@
 if Code.ensure_loaded?(Phoenix.PubSub) do
   defmodule Box.PubSub do
+    @moduledoc """
+    Custom PubSub wrapper that wraps messages in a well defined structures with more
+    organized informations
+    """
+
+    @doc "Generates PubSub entrypoint module"
+    @spec __using__(Keyword.t()) :: Macro.t()
     defmacro __using__(options) do
       quote do
         @server Keyword.get(unquote(options), :server, __MODULE__)

@@ -1,4 +1,7 @@
 defmodule Box.String do
+  @moduledoc """
+  String helpers
+  """
   @default_separator "-"
 
   @type to_slug_option :: {:incrementer, integer() | nil} | {:separator, String.t()}

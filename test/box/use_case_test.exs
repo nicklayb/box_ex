@@ -1,6 +1,55 @@
 defmodule Box.UseCaseTest do
   use Box.BaseCase
 
+  defmodule MessageBackMiddleware do
+    use Box.UseCase.Middleware
+
+    @impl true
+    def init(options) do
+      {:ok, %{stop_at: Keyword.get(options, :stop_at), pid: Keyword.fetch!(options, :pid)}}
+    end
+
+    @impl true
+    def before_validate(_, %{stop_at: :before_validate}) do
+      {:halt, :stopped}
+    end
+
+    def before_validate(_, %{pid: pid}) do
+      send(pid, :before_validate)
+      :continue
+    end
+
+    @impl true
+    def after_validate(_, %{stop_at: :after_validate}) do
+      {:halt, :stopped}
+    end
+
+    def after_validate(_, %{pid: pid}) do
+      send(pid, :after_validate)
+      :continue
+    end
+
+    @impl true
+    def before_transaction(_, %{stop_at: :before_transaction}) do
+      {:halt, :stopped}
+    end
+
+    def before_transaction(_, %{pid: pid}) do
+      send(pid, :before_transaction)
+      :continue
+    end
+
+    @impl true
+    def after_transaction(_, %{stop_at: :after_transaction}) do
+      {:halt, :stopped}
+    end
+
+    def after_transaction(_, %{pid: pid}) do
+      send(pid, :after_transaction)
+      :continue
+    end
+  end
+
   defmodule TestUseCase do
     use Box.UseCase
 
@@ -81,6 +130,40 @@ defmodule Box.UseCaseTest do
     test "fails when transaction fails" do
       assert {:error, :broken_stuff} =
                execute(TestUseCase, %{valid?: true}, run: fn _, _ -> {:error, :broken_stuff} end)
+
+      refute_receive({:after_run, _, _})
+    end
+
+    test "calls middleware on every step" do
+      params = %{valid?: true, key: :value}
+
+      options = [
+        parent_pid: self(),
+        option: :value
+      ]
+
+      assert {:ok,
+              %{
+                multi_result: %{step: {:put, {^params, _}}} = multi_result,
+                options: returned_options
+              }} =
+               execute(TestUseCase, params, [
+                 {:middlewares, [MessageBackMiddleware.new(pid: self())]} | options
+               ])
+
+      assert returned_options == [{:params, params} | options]
+      assert_receive({:after_run, ^multi_result, ^returned_options})
+      assert_receive(:before_validate)
+      assert_receive(:after_validate)
+      assert_receive(:before_transaction)
+      assert_receive(:after_transaction)
+
+      assert {:ok,
+              %{
+                multi_result: %{step: {:put, {^params, _}}},
+                options: _
+              }} =
+               execute(TestUseCase, params, Keyword.put(options, :after_run?, false))
 
       refute_receive({:after_run, _, _})
     end

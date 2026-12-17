@@ -68,7 +68,13 @@ Code.eval_file("./deps/credule/.own.credo.exs")
       #     {Credo.Check.Design.DuplicatedCode, false}
       #
       checks: %{
-        enabled: Credule.OwnChecks.checks(),
+        enabled:
+          Credule.OwnChecks.checks(
+            update: %{
+              Credule.Check.Readability.PublicFunctionDoc => [files: %{excluded: "./test/**"}],
+              Credule.Check.Readability.PublicFunctionSpec => [files: %{excluded: "./test/**"}]
+            }
+          ),
         disabled: [
           #
           # Checks scheduled for next check update (opt-in for now, just replace `false` with `[]`)
