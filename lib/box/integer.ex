@@ -8,10 +8,28 @@ defmodule Box.Integer do
   ]
   @unit_keys Keyword.keys(@units)
 
-  @doc "Formats the duration between two times as a human readable string."
+  @doc """
+  Formats the duration between two times as a human readable string.
+
+  ## Examples
+
+      iex> Box.Integer.to_duration_string(1_000, 61_000)
+      "60ms"
+  """
   @spec to_duration_string(integer(), integer()) :: String.t()
   def to_duration_string(start_time, end_time), do: to_duration_string(end_time - start_time)
 
+  @doc """
+  Formats a duration in microseconds as a human readable string.
+
+  ## Examples
+
+      iex> Box.Integer.to_duration_string(1_500)
+      "2ms"
+
+      iex> Box.Integer.to_duration_string(999)
+      "999"
+  """
   @spec to_duration_string(integer()) :: String.t()
   def to_duration_string(time) when time < 1000 do
     to_string(time)
@@ -30,7 +48,14 @@ defmodule Box.Integer do
     "#{round(duration)}#{unit}"
   end
 
-  @doc "Formats a duration expressed in the given unit as a human readable string."
+  @doc """
+  Formats a duration expressed in the given unit as a human readable string.
+
+  ## Examples
+
+      iex> Box.Integer.to_duration_string_with_unit(90, :s)
+      "2m"
+  """
   @spec to_duration_string_with_unit(integer(), :us | :ms | :s | :m | :h | :d) :: String.t()
   def to_duration_string_with_unit(integer, :us), do: to_duration_string(integer)
 
@@ -47,7 +72,17 @@ defmodule Box.Integer do
     to_duration_string(integer * multiplier)
   end
 
-  @doc "Converts a duration string like 1s to milliseconds"
+  @doc """
+  Converts a duration string like 1s to microseconds
+
+  ## Examples
+
+      iex> Box.Integer.from_duration_string("2m")
+      120_000_000
+
+      iex> Box.Integer.from_duration_string("500")
+      500
+  """
   @spec from_duration_string(String.t()) :: non_neg_integer()
   def from_duration_string(string) do
     case Regex.scan(duration_string_regex(), string) do

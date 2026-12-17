@@ -1,5 +1,6 @@
 defmodule Box.KeywordTest do
   use Box.BaseCase
+  doctest Box.Keyword
 
   describe "rename/3" do
     test "renames key in a keyword list if present" do

@@ -1,5 +1,6 @@
 defmodule Box.DataFilterTest do
   use Box.BaseCase
+  doctest Box.DataFilter
 
   defmodule TestFilter do
     use Box.DataFilter,

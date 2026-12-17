@@ -1,6 +1,8 @@
 defmodule Box.BinaryFlagsTest do
   use Box.BaseCase
 
+  doctest Box.BinaryFlags
+
   require Assertions
 
   @flags [

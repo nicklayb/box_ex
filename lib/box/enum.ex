@@ -6,7 +6,7 @@ defmodule Box.Enum do
   @doc """
   Replaces a value in an enumerable from a given function.
 
-  ## Exmaples
+  ## Examples
 
       iex> Box.Enum.replace([1, 2, 3, 4], &(&1 == 3), 10)
       [1, 2, 10, 4]

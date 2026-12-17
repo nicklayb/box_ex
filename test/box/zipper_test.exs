@@ -1,5 +1,6 @@
 defmodule Box.ZipperTest do
   use Box.BaseCase
+  doctest Box.Zipper
 
   alias Box.Zipper
 

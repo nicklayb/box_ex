@@ -48,7 +48,16 @@ if Code.ensure_loaded?(Ecto.Changeset) and Code.ensure_loaded?(Gettext) do
       end)
     end
 
-    @doc "Hashes a value using Argon2"
+    @doc """
+    Hashes a value using the given `:hash_function`, only if the changeset is valid
+
+    ## Examples
+
+        iex> changeset = Ecto.Changeset.cast({%{}, %{password: :string}}, %{password: "donuts"}, [:password])
+        iex> changeset = Box.Ecto.Changeset.hash(changeset, :password, hash_function: &String.reverse/1)
+        iex> changeset.changes
+        %{password: "stunod"}
+    """
     @spec hash(Ecto.Changeset.t(), atom()) :: Ecto.Changeset.t()
     def hash(%Ecto.Changeset{} = changeset, field, options \\ []) do
       hash_function = Keyword.fetch!(options, :hash_function)
@@ -81,7 +90,15 @@ if Code.ensure_loaded?(Ecto.Changeset) and Code.ensure_loaded?(Gettext) do
       end
     end
 
-    @doc "Trims fields values in changeset"
+    @doc """
+    Trims fields values in changeset
+
+    ## Examples
+
+        iex> changeset = Ecto.Changeset.cast({%{}, %{name: :string}}, %{name: "  Homer  "}, [:name])
+        iex> Box.Ecto.Changeset.trim(changeset, :name).changes
+        %{name: "Homer"}
+    """
     @spec trim(Ecto.Changeset.t(), [atom()] | atom()) :: Ecto.Changeset.t()
     def trim(%Ecto.Changeset{} = changeset, field_or_fields) do
       field_or_fields
@@ -96,7 +113,7 @@ if Code.ensure_loaded?(Ecto.Changeset) and Code.ensure_loaded?(Gettext) do
 
     ## Examples
 
-        iex> generate_unique(changeset, :code, generator: Box.Generator.Base64, length: 12)
+        generate_unique(changeset, :code, generator: Box.Generator.Base64, length: 12)
 
     The above generates a 12 char long base 64 encoded string as ̀`:code`
     """
@@ -107,7 +124,19 @@ if Code.ensure_loaded?(Ecto.Changeset) and Code.ensure_loaded?(Gettext) do
       Ecto.Changeset.put_change(changeset, field, value)
     end
 
-    @doc "Applies a given function a valid changeset"
+    @doc """
+    Applies a given function a valid changeset, returns invalid changesets untouched
+
+    ## Examples
+
+        iex> changeset = Ecto.Changeset.change({%{}, %{name: :string}})
+        iex> Box.Ecto.Changeset.update_valid(changeset, &Ecto.Changeset.put_change(&1, :name, "Homer")).changes
+        %{name: "Homer"}
+
+        iex> changeset = Ecto.Changeset.add_error(Ecto.Changeset.change({%{}, %{name: :string}}), :name, "is invalid")
+        iex> Box.Ecto.Changeset.update_valid(changeset, &Ecto.Changeset.put_change(&1, :name, "Homer")).changes
+        %{}
+    """
     @spec update_valid(Ecto.Changeset.t(), (Ecto.Changeset.t() -> Ecto.Changeset.t())) ::
             Ecto.Changeset.t()
     def update_valid(%Ecto.Changeset{valid?: true} = changeset, function) do
@@ -125,6 +154,13 @@ if Code.ensure_loaded?(Ecto.Changeset) and Code.ensure_loaded?(Gettext) do
             | {:separator, String.t()}
     @doc """
     Generates a slug from another field on the schema
+
+    ## Examples
+
+        iex> types = %{name: :string, slug: :string}
+        iex> changeset = Ecto.Changeset.cast({%{}, types}, %{name: "Moe's Tavern"}, [:name])
+        iex> Box.Ecto.Changeset.generate_slug(changeset, source: :name, exists?: &(&1 == "moes-tavern")).changes
+        %{name: "Moe's Tavern", slug: "moes-tavern-1"}
     """
     @spec generate_slug(Ecto.Changeset.t(), [generate_slug_option()]) :: Ecto.Changeset.t()
     def generate_slug(%Ecto.Changeset{} = changeset, options) do
@@ -156,21 +192,44 @@ if Code.ensure_loaded?(Ecto.Changeset) and Code.ensure_loaded?(Gettext) do
     defp next_incrementer(nil), do: 1
     defp next_incrementer(integer), do: integer + 1
 
-    @doc "Puts a default value change if no value is provided"
+    @doc """
+    Puts a default value change if no value is provided
+
+    ## Examples
+
+        iex> changeset = Ecto.Changeset.change({%{town: nil}, %{town: :string}})
+        iex> Box.Ecto.Changeset.put_default_change(changeset, :town, "Springfield").changes
+        %{town: "Springfield"}
+
+        iex> changeset = Ecto.Changeset.change({%{town: nil}, %{town: :string}}, %{town: "Shelbyville"})
+        iex> Box.Ecto.Changeset.put_default_change(changeset, :town, fn -> "Springfield" end).changes
+        %{town: "Shelbyville"}
+    """
     @spec put_default_change(Ecto.Changeset.t(), atom(), (-> any()) | any) ::
             Ecto.Changeset.t()
     def put_default_change(%Ecto.Changeset{} = changeset, field, value_or_function) do
-      new_value =
-        case {Ecto.Changeset.get_field(changeset, field), value_or_function} do
-          {nil, function} when is_function(function, 0) -> function.()
-          {nil, value} -> value
-          {_, current_value} -> current_value
-        end
-
-      Ecto.Changeset.put_change(changeset, field, new_value)
+      case Ecto.Changeset.get_field(changeset, field) do
+        nil -> Ecto.Changeset.put_change(changeset, field, resolve_default(value_or_function))
+        _current_value -> changeset
+      end
     end
 
-    @doc "Changes a field that is expected to be empty before, adding error if a value is already set"
+    defp resolve_default(function) when is_function(function, 0), do: function.()
+    defp resolve_default(value), do: value
+
+    @doc """
+    Changes a field that is expected to be empty before, adding error if a value is already set
+
+    ## Examples
+
+        iex> changeset = Ecto.Changeset.change({%{name: nil}, %{name: :string}})
+        iex> Box.Ecto.Changeset.change_empty(changeset, :name, "Homer").changes
+        %{name: "Homer"}
+
+        iex> changeset = Ecto.Changeset.change({%{name: "Marge"}, %{name: :string}})
+        iex> Box.Ecto.Changeset.change_empty(changeset, :name, "Homer").errors
+        [name: {"expected to be empty, got Marge", []}]
+    """
     @spec change_empty(Ecto.Changeset.t(), atom(), any()) :: Ecto.Changeset.t()
     def change_empty(%Ecto.Changeset{} = changeset, field, value) do
       case get_field(changeset, field) do

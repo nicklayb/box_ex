@@ -1,6 +1,8 @@
 defmodule Box.HtmlTest do
   use Box.BaseCase
 
+  doctest Box.Html
+
   alias Box.Html
 
   describe "class/2" do

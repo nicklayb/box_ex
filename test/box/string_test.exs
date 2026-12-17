@@ -1,5 +1,6 @@
 defmodule Box.StringTest do
   use Box.BaseCase
+  doctest Box.String
 
   describe "to_slug/2" do
     test "slugifies" do

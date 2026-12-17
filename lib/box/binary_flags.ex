@@ -25,7 +25,14 @@ defmodule Box.BinaryFlags do
   @type flags :: [flag()]
   @type raw :: non_neg_integer()
 
-  @doc "Casts a series of flags to an integer value"
+  @doc """
+  Casts a series of flags to an integer value
+
+  ## Examples
+
+      iex> Box.BinaryFlags.to_integer([:admin, :can_log_in, :likes_purple], [:admin, :likes_purple])
+      5
+  """
   @spec to_integer(flags(), flags()) :: raw()
   def to_integer(available_flags, flags) when is_list(flags) do
     available_flags
@@ -41,7 +48,17 @@ defmodule Box.BinaryFlags do
     end)
   end
 
-  @doc "Casts an integer to a series of flags"
+  @doc """
+  Casts an integer to a series of flags
+
+  ## Examples
+
+      iex> Box.BinaryFlags.to_flags([:admin, :can_log_in, :likes_purple], 5)
+      [:likes_purple, :admin]
+
+      iex> Box.BinaryFlags.to_flags([:admin, :can_log_in], [:admin, :eats_donuts])
+      [:admin]
+  """
   @spec to_flags(flags(), flags() | raw()) :: flags()
   def to_flags(available_flags, list) when is_list(list) do
     Enum.reject(list, &(&1 not in available_flags))

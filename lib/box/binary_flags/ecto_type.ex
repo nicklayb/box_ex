@@ -23,7 +23,17 @@ if Code.ensure_loaded?(Ecto.ParameterizedType) do
       %{flags: Keyword.fetch!(options, :flags)}
     end
 
-    @doc "Casts an integer or a flag list into a flag list."
+    @doc """
+    Casts an integer or a flag list into a flag list.
+
+    ## Examples
+
+        iex> Box.BinaryFlags.EctoType.cast(5, %{flags: [:bald, :lazy, :hungry]})
+        {:ok, [:hungry, :bald]}
+
+        iex> Box.BinaryFlags.EctoType.cast("Homer", %{flags: [:bald, :lazy, :hungry]})
+        :error
+    """
     @spec cast(integer() | [atom()] | any(), parameters()) :: {:ok, [atom()]} | :error
     @impl Ecto.ParameterizedType
     def cast(integer, %{flags: available_flags}) when is_integer(integer) do
@@ -36,14 +46,28 @@ if Code.ensure_loaded?(Ecto.ParameterizedType) do
 
     def cast(_, _), do: :error
 
-    @doc "Loads the database integer into a flag list."
+    @doc """
+    Loads the database integer into a flag list.
+
+    ## Examples
+
+        iex> Box.BinaryFlags.EctoType.load(3, nil, %{flags: [:bald, :lazy, :hungry]})
+        {:ok, [:lazy, :bald]}
+    """
     @spec load(integer(), function(), parameters()) :: {:ok, [atom()]}
     @impl Ecto.ParameterizedType
     def load(integer, _, %{flags: available_flags}) when is_integer(integer) do
       {:ok, BinaryFlags.to_flags(available_flags, integer)}
     end
 
-    @doc "Dumps a flag list into its database integer."
+    @doc """
+    Dumps a flag list into its database integer.
+
+    ## Examples
+
+        iex> Box.BinaryFlags.EctoType.dump([:lazy, :hungry], nil, %{flags: [:bald, :lazy, :hungry]})
+        {:ok, 6}
+    """
     @spec dump([atom()] | any(), function(), parameters()) :: {:ok, integer()} | :error
     @impl Ecto.ParameterizedType
     def dump(flags, _, %{flags: available_flags}) when is_list(flags) do

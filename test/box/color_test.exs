@@ -1,6 +1,8 @@
 defmodule Box.ColorTest do
   use Box.BaseCase
 
+  doctest Box.Color
+
   alias Box.Color
 
   describe "rgb_from_hex!/2" do
@@ -127,10 +129,10 @@ defmodule Box.ColorTest do
 
     test "converts rgb with alpha" do
       color = Color.rgb!({32, 43, 54}, 67)
-      assert "rgb(32, 43, 54, 0.67)" = Color.to_css(color)
+      assert "rgba(32, 43, 54, 0.67)" = Color.to_css(color)
       color = Color.rgb!({32, 43, 54}, 100)
       assert "rgb(32, 43, 54)" = Color.to_css(color)
-      assert "rgb(32, 43, 54, 1.0)" = Color.to_css(color, with_alpha: true)
+      assert "rgba(32, 43, 54, 1.0)" = Color.to_css(color, with_alpha: true)
     end
 
     test "converts hsl without alpha" do
@@ -140,10 +142,25 @@ defmodule Box.ColorTest do
 
     test "converts hsl with alpha" do
       color = Color.hsl!({32, 43, 54}, 67)
-      assert "hsl(32, 43%, 54%, 0.67)" = Color.to_css(color)
+      assert "hsla(32, 43%, 54%, 0.67)" = Color.to_css(color)
       color = Color.hsl!({32, 43, 54}, 100)
       assert "hsl(32, 43%, 54%)" = Color.to_css(color)
-      assert "hsl(32, 43%, 54%, 1.0)" = Color.to_css(color, with_alpha: true)
+      assert "hsla(32, 43%, 54%, 1.0)" = Color.to_css(color, with_alpha: true)
+    end
+
+    test "round-trips Homer yellow through parse!" do
+      homer_yellow_rgba = Color.rgb!({255, 217, 15}, 50)
+      homer_yellow_hsla = Color.hsl!({51, 100, 53}, 50)
+
+      for homer_yellow <- [homer_yellow_rgba, homer_yellow_hsla] do
+        css = Color.to_css(homer_yellow)
+        parsed_color = Color.parse!(css)
+
+        assert {homer_yellow.format, homer_yellow.value, homer_yellow.alpha} ==
+                 {parsed_color.format, parsed_color.value, parsed_color.alpha}
+
+        assert css == Color.to_css(parsed_color)
+      end
     end
   end
 
@@ -171,6 +188,9 @@ defmodule Box.ColorTest do
 
       assert %Color{format: :hsl, value: {121, 100, 32}, alpha: 34} =
                Color.parse!("hsl(121, 100%, 32%, 34%)")
+
+      assert %Color{format: :hsl, value: {51, 100, 53}, alpha: 50} =
+               Color.parse!("hsla(51, 100%, 53%, 0.5)")
     end
 
     test "parse hex string" do

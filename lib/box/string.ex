@@ -8,6 +8,14 @@ defmodule Box.String do
 
   @doc """
   Slugifies a string
+
+  ## Examples
+
+      iex> Box.String.to_slug("Homer J. Simpson")
+      "homer-j-simpson"
+
+      iex> Box.String.to_slug("Kwik-E-Mart Springfield", separator: "_", incrementer: 2)
+      "kwikemart_springfield_2"
   """
   @spec to_slug(String.t(), [to_slug_option()]) :: String.t()
   def to_slug(string, options \\ []) do

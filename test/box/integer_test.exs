@@ -1,6 +1,8 @@
 defmodule Box.IntegerTest do
   use Box.BaseCase
 
+  doctest Box.Integer
+
   @examples %{
     "56" => 56,
     "3ms" => 3000,

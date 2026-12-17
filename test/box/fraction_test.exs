@@ -1,6 +1,8 @@
 defmodule Box.FractionTest do
   use Box.BaseCase
 
+  doctest Box.Fraction
+
   alias Box.Fraction
   alias Phoenix.HTML.Safe, as: HtmlSafe
 

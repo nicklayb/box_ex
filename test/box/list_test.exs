@@ -1,5 +1,6 @@
 defmodule Box.ListTest do
   use Box.BaseCase
+  doctest Box.List
 
   describe "at_least?/2" do
     test "true if list as at least x elements" do
