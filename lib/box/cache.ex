@@ -9,7 +9,7 @@ defmodule Box.Cache do
   @type key :: atom() | tuple()
   @type value :: any()
   @type record_option :: {:expiration, integer() | :never}
-  @type record :: {key(), value(), [record_option()]}
+  @type cache_record :: {key(), value(), [record_option()]}
   @type match :: [tuple()]
 
   @doc """
@@ -25,7 +25,7 @@ defmodule Box.Cache do
   @doc """
   Gets all record from a cache
   """
-  @spec all(cache()) :: [record()]
+  @spec all(cache()) :: [cache_record()]
   def all(cache) do
     select(cache, @all_spec)
   end

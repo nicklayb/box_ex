@@ -5,8 +5,6 @@ if Code.ensure_loaded?(Ecto.Changeset) and Code.ensure_loaded?(Gettext) do
     """
     import Ecto.Changeset
 
-    require Ecto.Query
-
     @type touch_timestamp_option :: {:key, atom()} | {:setter, atom()} | {:only_once?, boolean()}
 
     @doc """

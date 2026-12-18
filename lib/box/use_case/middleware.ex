@@ -35,7 +35,7 @@ if Code.ensure_loaded?(Ecto.Multi) do
     @callback before_transaction(context(), options()) :: action_result()
 
     @doc "Runs after the transaction runs"
-    @callback after_transaction(context(), options()) :: :ok
+    @callback after_transaction(context(), options()) :: action_result()
 
     @doc "Implements the `Box.UseCase.Middleware` behaviour with pass-through defaults and a `new/1` constructor"
     @spec __using__(Keyword.t()) :: Macro.t()
@@ -62,7 +62,7 @@ if Code.ensure_loaded?(Ecto.Multi) do
         def before_transaction(_, _), do: :continue
 
         @impl Middleware
-        def after_transaction(_, _), do: :ok
+        def after_transaction(_, _), do: :continue
 
         defoverridable init: 1,
                        before_validate: 2,
