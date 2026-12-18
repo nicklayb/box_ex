@@ -10,7 +10,8 @@ defmodule Mix.Tasks.Box.RenameProject do
   And optionally supports the following
 
   - `folder`: The folder to do the renaming.
-  - `dry_run`: Doesn't perform any renaming. Might not work if folders are renamed
+  - `dry_run`: Doesn't perform any renaming, only logs what would change. Folder
+    renames are logged, but files nested in them are logged with the old folder name
 
   **Note**: Both needs to be snake case names. If renaming the modules from
   "MyApp" to "TheFallenDragons" then the task should be used as 
@@ -92,14 +93,16 @@ defmodule Mix.Tasks.Box.RenameProject do
     else
       new_name = String.replace(dir, from, to)
 
-      name_updated? = rename_file(dir, new_name, options)
-
-      if name_updated? do
-        {:rename, new_name}
-      else
-        :continue
-      end
+      dir
+      |> rename_file(new_name, options)
+      |> folder_walk_action(new_name, options)
     end
+  end
+
+  defp folder_walk_action(false = _name_updated?, _new_name, _options), do: :continue
+
+  defp folder_walk_action(true = _name_updated?, new_name, options) do
+    if dry_run?(options), do: :continue, else: {:rename, new_name}
   end
 
   defp folder_ignored?(base_folder, folder) do
@@ -154,11 +157,9 @@ defmodule Mix.Tasks.Box.RenameProject do
     camelized_to = Macro.camelize(to)
 
     %{
-      ":#{from}_web" => ":#{to}_web",
-      ":#{from}" => ":#{to}",
       from => to,
-      (camelized_from <> "Web") => camelized_to <> "Web",
-      camelized_from => camelized_to
+      camelized_from => camelized_to,
+      String.upcase(from) => String.upcase(to)
     }
   end
 
